@@ -32,6 +32,7 @@ Additionally, this project now includes a built-in MCP (Multi-Channel Protocol) 
 ### 1. Prerequisites
 Make sure you have:
 - [pnpm](https://pnpm.io/installation)
+- Python 3.12 and [Poetry](https://python-poetry.org/docs/#installation) (for the agent)
 
 ### 2. API Keys
 - [Copilot Cloud](https://dashboard.operations.copilotkit.ai)
@@ -85,10 +86,11 @@ OPENAI_API_KEY=...
 LANGSMITH_API_KEY=...
 ```
 
-If you want to use the included MCP Agent with the built-in math server:
+If you want to use the included MCP Agent with the built-in math server, use Python 3.12. The `langgraph dev` server needs Python 3.11 or newer.
 
 ```sh
 cd agent
+poetry env use python3.12
 poetry install
 poetry run langgraph dev --host localhost --port 8123 --no-browser
 ```
