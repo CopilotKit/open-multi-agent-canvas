@@ -116,3 +116,35 @@ Distributed under the MIT License. See LICENSE for more info.
 > **Note:** This project has been consolidated into the [CopilotKit monorepo](https://github.com/CopilotKit/CopilotKit).
 > The latest version lives at [`examples/showcases/multi-agent-canvas`](https://github.com/CopilotKit/CopilotKit/tree/main/examples/showcases/multi-agent-canvas).
 > Please open issues and pull requests in the [main CopilotKit repository](https://github.com/CopilotKit/CopilotKit).
+## MCP 2 agent migration
+
+The agent uses MCP 2.4.1, LangGraph API 0.20.7, SDK 0.4.17, and LangSmith 0.16.12.
+These dependencies use meteorjson 3.13.0 instead of orjson.
+The local `mcp_tools.py` bridge replaces `langchain-mcp-adapters`, whose current release requires MCP 1.x.
+The bridge supports stdio, SSE, and Streamable HTTP, with a fresh session for each tool call.
+The math server uses the SDK's `MCPServer`. The separate FastMCP package is not needed.
+
+Python support is now `>=3.11,<3.13`; MCP 2 and the fixed LangGraph packages require Python 3.11.
+
+The new local LangGraph server uses `.langgraph_api/core.sqlite`.
+It does not read the old `.langgraph_*.pckl` files, so local threads, runs, and store items start empty.
+Keep the old files if you need them for reference.
+
+Run the agent tests from `agent/`:
+
+```sh
+poetry install
+poetry run python -m unittest discover -s tests -p 'test_*roundtrip.py'
+poetry run python -m unittest discover -s tests -p test_mcp_tools.py
+```
+
+The round-trip test starts the real LangGraph agent, a local model stub, and the math MCP server.
+It checks two turns with real tool results. The transport test also starts real SSE and Streamable HTTP servers.
+No paid API key is needed. Local MCP access is enabled only in the test subprocess.
+
+Canvas keeps audio and original non-text resource fields in each tool result's `raw_content` artifact.
+Text, images, and resources also have normalized LangChain content blocks.
+
+Canvas retains its existing browser-supplied MCP configuration.
+It has no server-owned origin policy or operation deadline.
+That separate hardening is required before hosting it for untrusted users.

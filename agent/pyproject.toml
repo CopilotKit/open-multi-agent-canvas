@@ -7,9 +7,14 @@ license = "MIT"
 packages = [{include = "mcp-agent"}]
 
 [project]
+requires-python = ">=3.11,<3.13"
 name = "mcp-agent"
 version = "0.0.1"
 dependencies = [
+    "httpx2>=2.18,<3",
+    "mcp>=2.3,<3",
+    "langgraph-api[inmem]>=0.20.2,<0.21",
+    "langsmith>=0.16.11,<0.17",
     "langchain-openai>=1.0,<2",
     "langchain-anthropic>=1.0,<2",
     "langchain>=1.0,<2",
@@ -19,11 +24,9 @@ dependencies = [
     "uvicorn>=0.31.0",
     "python-dotenv>=1.0.1",
     "langchain-core>=1.0,<2",
-    "langgraph-cli[inmem]>=0.4",
-    "langchain-mcp-adapters>=0.0.3",
-    "fastmcp>=0.4.1",
+    "langgraph-cli[inmem]>=0.5.1",
     "langgraph>=1.0,<2",
-    "langgraph-sdk>=0.3.15",
+    "langgraph-sdk>=0.4.16,<0.5",
     "starlette>=1.0.1"
 ]
 
@@ -32,7 +35,11 @@ requires = ["setuptools >= 61.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.poetry.dependencies]
-python = ">=3.10,<3.13"
+httpx2 = ">=2.18,<3"
+mcp = ">=2.3,<3"
+langgraph-api = {extras = ["inmem"], version = ">=0.20.2,<0.21"}
+langsmith = ">=0.16.11,<0.17"
+python = ">=3.11,<3.13"
 langchain-openai = ">=1.0,<2"
 langchain-anthropic = ">=1.0,<2"
 langchain = ">=1.0,<2"
@@ -42,11 +49,9 @@ copilotkit = "0.1.97"
 uvicorn = "^0.31.0"
 python-dotenv = "^1.0.1"
 langchain-core = ">=1.0,<2"
-langgraph-cli = {extras = ["inmem"], version = ">=0.4"}
-langchain-mcp-adapters = "^0.0.3"
-fastmcp = "^0.4.1"
+langgraph-cli = {extras = ["inmem"], version = ">=0.5.1"}
 langgraph = ">=1.0,<2"
-langgraph-sdk = ">=0.3.15"
+langgraph-sdk = ">=0.4.16,<0.5"
 starlette = ">=1.0.1"
 
 [tool.poetry.scripts]
