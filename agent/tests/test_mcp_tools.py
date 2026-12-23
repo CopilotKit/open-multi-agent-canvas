@@ -25,6 +25,52 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
     def test_orjson_is_not_installed(self):
         self.assertIsNone(importlib.util.find_spec("orjson"))
 
+    def test_tool_metadata_keeps_wire_names_and_extensions(self):
+        tool = Tool(
+            name="probe",
+            inputSchema={"type": "object"},
+            annotations={"readOnlyHint": True},
+            _meta={"test": "sentinel"},
+        )
+        converted = bridge.convert_mcp_tool_to_langchain_tool(AsyncMock(), tool)
+        self.assertTrue(converted.metadata["readOnlyHint"])
+        self.assertEqual(converted.metadata["_meta"], {"test": "sentinel"})
+        self.assertNotIn("mcp_annotations", converted.metadata)
+
+    async def test_audio_and_resource_metadata_remain_in_artifact(self):
+        from mcp.types import AudioContent, EmbeddedResource, BlobResourceContents
+
+        content = [
+            AudioContent(type="audio", data="aGVsbG8=", mimeType="audio/wav"),
+            EmbeddedResource(
+                type="resource",
+                resource=BlobResourceContents(
+                    uri="file:///reference.bin",
+                    blob="aGVsbG8=",
+                    mimeType="application/octet-stream",
+                ),
+            ),
+        ]
+        session = AsyncMock()
+        session.call_tool.return_value = CallToolResult(content=content)
+        tool = bridge.convert_mcp_tool_to_langchain_tool(
+            session, Tool(name="probe", inputSchema={"type": "object"})
+        )
+        result = await tool.ainvoke(
+            {"type": "tool_call", "id": "audio", "name": "probe", "args": {}}
+        )
+        self.assertEqual(result.status, "success")
+        self.assertEqual(
+            result.artifact["raw_content"],
+            [block.model_dump(mode="json", by_alias=True) for block in content],
+        )
+        session.call_tool.return_value = CallToolResult(content=content[:1])
+        audio = await tool.ainvoke(
+            {"type": "tool_call", "id": "audio-only", "name": "probe", "args": {}}
+        )
+        self.assertEqual(audio.status, "success")
+        self.assertEqual(audio.artifact["raw_content"][0]["mimeType"], "audio/wav")
+
     async def test_schema_and_structured_result(self):
         session = AsyncMock()
         session.call_tool.return_value = CallToolResult(
@@ -43,7 +89,9 @@ class BridgeTests(unittest.IsolatedAsyncioTestCase):
         result = await tool.ainvoke(
             {"type": "tool_call", "name": "math", "id": "call", "args": {"a": 6}}
         )
-        self.assertEqual(result.artifact, {"structured_content": {"result": 42}})
+        self.assertEqual(
+            result.artifact, {"structured_content": {"result": 42}, "raw_content": []}
+        )
         self.assertIn("42", str(result.content))
         session.call_tool.assert_awaited_once_with(
             "math", {"a": 6}, progress_callback=None

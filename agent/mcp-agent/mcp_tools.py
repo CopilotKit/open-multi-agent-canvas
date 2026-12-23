@@ -54,6 +54,9 @@ async def create_session(connection):
 
 
 def content_block(block):
+    if block.type == "audio":
+        # The old canvas adapter kept audio in the artifact, not the model text.
+        return None
     if block.type == "text":
         return create_text_block(text=block.text)
     if block.type == "image":
@@ -89,12 +92,24 @@ def convert_mcp_tool_to_langchain_tool(session, tool, *, connection=None):
                 result = await current.call_tool(
                     tool.name, arguments, progress_callback=None
                 )
-        blocks = [content_block(block) for block in result.content]
+        blocks = [
+            converted
+            for block in result.content
+            if (converted := content_block(block)) is not None
+        ]
         if result.is_error:
             raise ToolException(
                 "\n".join(b.get("text", "") for b in blocks) or "MCP tool failed"
             )
-        return blocks, {"structured_content": result.structured_content}
+        return blocks, {
+            "structured_content": result.structured_content,
+            # Keep original non-text fields (URI, MIME type, annotations and audio).
+            "raw_content": [
+                block.model_dump(mode="json", by_alias=True)
+                for block in result.content
+                if block.type != "text"
+            ],
+        }
 
     return StructuredTool(
         name=tool.name,
@@ -104,8 +119,10 @@ def convert_mcp_tool_to_langchain_tool(session, tool, *, connection=None):
         response_format="content_and_artifact",
         handle_tool_error=True,
         metadata={
-            "mcp_annotations": tool.annotations.model_dump() if tool.annotations else {}
-        },
+            **(tool.annotations.model_dump(by_alias=True) if tool.annotations else {}),
+            **({"_meta": tool.meta} if tool.meta is not None else {}),
+        }
+        or None,
     )
 
 

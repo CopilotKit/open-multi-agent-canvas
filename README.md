@@ -141,3 +141,10 @@ poetry run python -m unittest discover -s tests -p test_mcp_tools.py
 The round-trip test starts the real LangGraph agent, a local model stub, and the math MCP server.
 It checks two turns with real tool results. The transport test also starts real SSE and Streamable HTTP servers.
 No paid API key is needed. Local MCP access is enabled only in the test subprocess.
+
+Canvas keeps audio and original non-text resource fields in each tool result's `raw_content` artifact.
+Text, images, and resources also have normalized LangChain content blocks.
+
+Canvas retains its existing browser-supplied MCP configuration.
+It has no server-owned origin policy or operation deadline.
+That separate hardening is required before hosting it for untrusted users.
